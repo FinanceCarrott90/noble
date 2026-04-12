@@ -89,8 +89,43 @@ func TestChainUpgrade(
 		nw, client = NobleSpinUp(t, ctx, genesisImage, false)
 	}
 
-	noble := nw.Chain
-	authority := nw.Authority
+	runUpgrades(t, ctx, nw.Chain, client, nw.Authority, icaTs, upgrades)
+}
+
+// TestChainUpgradeWithGenesisFile tests chain upgrades starting from a pre-existing genesis file.
+// The provided genesis bytes are merged with an auto-generated test genesis so the chain starts
+// from a realistic initial state while still using test validators.
+func TestChainUpgradeWithGenesisFile(
+	t *testing.T,
+	genesisVersion string,
+	genesisBytes []byte,
+	upgrades []ChainUpgrade,
+) {
+	if testing.Short() {
+		t.Skip()
+	}
+	t.Parallel()
+
+	ctx := context.Background()
+
+	genesisImage := []ibc.DockerImage{GhcrImage(genesisVersion)}
+
+	nw, client := NobleSpinUpWithGenesisFile(t, ctx, genesisBytes, genesisImage, false)
+
+	runUpgrades(t, ctx, nw.Chain, client, nw.Authority, nil, upgrades)
+}
+
+// runUpgrades executes the provided upgrade sequence against a running Noble chain.
+func runUpgrades(
+	t *testing.T,
+	ctx context.Context,
+	noble *cosmos.CosmosChain,
+	client *client.Client,
+	authority ibc.Wallet,
+	icaTs *ICATestSuite,
+	upgrades []ChainUpgrade,
+) {
+	t.Helper()
 
 	logger := zaptest.NewLogger(t)
 

@@ -466,6 +466,83 @@ func NobleSpinUp(t *testing.T, ctx context.Context, version []ibc.DockerImage, s
 	return
 }
 
+// NobleSpinUpWithGenesisFile starts noble chain using a pre-existing genesis as the base.
+// The provided genesis bytes are merged with an auto-generated test genesis to inject
+// test validators and new module states from the current version.
+func NobleSpinUpWithGenesisFile(t *testing.T, ctx context.Context, genesisBytes []byte, version []ibc.DockerImage, setupAllCircleRoles bool) (nw NobleWrapper, client *client.Client) {
+	config := sdk.GetConfig()
+	config.SetBech32PrefixForAccount("noble", "noblepub")
+
+	rep := testreporter.NewNopReporter()
+	eRep := rep.RelayerExecReporter(t)
+
+	client, network := interchaintest.DockerSetup(t)
+
+	numValidators := 1
+	numFullNodes := 0
+
+	cf := interchaintest.NewBuiltinChainFactory(zaptest.NewLogger(t), []*interchaintest.ChainSpec{
+		{
+			NumValidators: &numValidators,
+			NumFullNodes:  &numFullNodes,
+			ChainConfig: ibc.ChainConfig{
+				Type:           "cosmos",
+				Name:           "noble",
+				ChainID:        e2eChainID,
+				Bin:            "nobled",
+				Denom:          "ustake",
+				Bech32Prefix:   "noble",
+				CoinType:       "118",
+				GasPrices:      "0.0ustake",
+				GasAdjustment:  1.1,
+				TrustingPeriod: "504h",
+				NoHostMount:    false,
+				Images:         version,
+				EncodingConfig: NobleEncoding(),
+				PreGenesis:     preGenesisAll(ctx, &nw, setupAllCircleRoles),
+				ModifyGenesis:  modifyGenesisWithMainnet(&nw, setupAllCircleRoles, genesisBytes),
+			},
+		},
+	})
+
+	chains, err := cf.Chains(t.Name())
+	require.NoError(t, err)
+
+	nw.Chain = chains[0].(*cosmos.CosmosChain)
+	noble := nw.Chain
+
+	ic := interchaintest.NewInterchain().
+		AddChain(noble)
+
+	require.NoError(t, ic.Build(ctx, eRep, interchaintest.InterchainBuildOptions{
+		TestName:  t.Name(),
+		Client:    client,
+		NetworkID: network,
+
+		SkipPathCreation: true,
+	}))
+	t.Cleanup(func() {
+		_ = ic.Close()
+	})
+
+	return
+}
+
+// modifyGenesisWithMainnet returns a ModifyGenesis function that first applies standard
+// genesis modifications and then merges the result with the provided mainnet genesis bytes.
+func modifyGenesisWithMainnet(nw *NobleWrapper, setupAllCircleRoles bool, mainnetBz []byte) func(cc ibc.ChainConfig, b []byte) ([]byte, error) {
+	return func(cc ibc.ChainConfig, b []byte) ([]byte, error) {
+		// Apply standard genesis modifications to get the auto-generated genesis with
+		// test validators and correctly configured new module states.
+		autoBz, err := modifyGenesisAll(nw, setupAllCircleRoles)(cc, b)
+		if err != nil {
+			return nil, err
+		}
+		// Merge the mainnet genesis (as base) with the auto-generated genesis.
+		return mergeMainnetGenesis(mainnetBz, autoBz)
+	}
+}
+
 // NobleSpinUpIBC is the same as nobleSpinUp but it also spins up a ibcSimd chain and creates
 // an IBC path between them
 //

@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Copyright 2025 NASD Inc. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package e2e_test
+
+import (
+	"testing"
+
+	"github.com/noble-assets/noble/e2e"
+	"github.com/stretchr/testify/require"
+)
+
+// TestChainUpgradeFromMainnet tests the v11.4.0 upgrade starting from the original Noble
+// mainnet genesis. This verifies that a chain initialized from the real mainnet genesis
+// can successfully undergo the upgrade.
+func TestChainUpgradeFromMainnet(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	genesisBytes, err := e2e.DownloadGenesisBytes(e2e.MainnetGenesisURL)
+	require.NoError(t, err, "failed to download mainnet genesis")
+
+	genesisVersion := "v11.2.0"
+
+	upgrades := []e2e.ChainUpgrade{
+		{
+			Image:       e2e.LocalImages[0],
+			UpgradeName: "v11.4.0",
+		},
+	}
+
+	e2e.TestChainUpgradeWithGenesisFile(t, genesisVersion, genesisBytes, upgrades)
+}
