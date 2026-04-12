@@ -63,7 +63,8 @@ func initRootCmd(rootCmd *cobra.Command, txConfig client.TxConfig, basicManager 
 		snapshot.Cmd(newApp),
 	)
 
-	server.AddCommands(rootCmd, noble.DefaultNodeHome, newApp, appExport, addStartFlags)
+	server.AddCommandsWithStartCmdOptions(rootCmd, noble.DefaultNodeHome, newApp, appExport, startCmdOptions())
+	rootCmd.AddCommand(server.ModuleHashByHeightQuery(newApp))
 	server.AddTestnetCreatorCommand(rootCmd, newTestnetApp, addStartFlags)
 
 	// add keybase, auxiliary RPC, query, genesis, and tx child commands
