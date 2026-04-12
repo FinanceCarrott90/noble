@@ -150,7 +150,9 @@ func mergeBankState(mainnetAppState, autoAppState map[string]interface{}) error 
 		return nil
 	}
 
-	// Merge balances from both genesis files.
+	// Merge balances from both genesis files. Addresses are always unique here:
+	// the mainnet genesis contains original launch accounts while the auto-generated
+	// genesis contains freshly-generated test wallets with different random addresses.
 	var mainnetBalances []interface{}
 	if bals, ok := mainnetBank["balances"].([]interface{}); ok {
 		mainnetBalances = bals
@@ -161,7 +163,8 @@ func mergeBankState(mainnetAppState, autoAppState map[string]interface{}) error 
 	}
 	mainnetBank["balances"] = append(mainnetBalances, autoBalances...)
 
-	// Merge supply from both genesis files.
+	// Merge supply from both genesis files. The mainnet launch genesis has an empty
+	// supply (supply is zero at chain launch), so concatenation produces no duplicates.
 	var mainnetSupply []interface{}
 	if sup, ok := mainnetBank["supply"].([]interface{}); ok {
 		mainnetSupply = sup
