@@ -45,6 +45,10 @@ Noble is also available via:
 
 Looking to spin up a standalone local Noble chain? Leverage our quickstart guide and scripts [here](../local_net)!
 
+## Cosmovisor
+
+Looking to run Noble as a managed system service with automatic upgrade support? Check out our [Cosmovisor setup guide](../docs/cosmovisor.md)!
+
 ## Contributing
 
 We welcome contributions! If you find a bug or have feedback, open an issue. Pull requests for bug fixes are appreciated.
