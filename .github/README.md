@@ -41,6 +41,60 @@ Noble is also available via:
 - [Releases](https://github.com/noble-assets/noble/releases)
 - [Docker](https://github.com/noble-assets/noble/pkgs/container/noble)
 
+## Usage
+
+Once installed, the `nobled` binary provides a full-featured Cosmos SDK node. Below are the most common operations.
+
+### Initialize a Node
+
+```sh
+nobled init <moniker> --chain-id <chain-id>
+```
+
+Use `noble-1` for mainnet and `grand-1` for testnet.
+
+### Key Management
+
+```sh
+# Create a new key
+nobled keys add <key-name>
+
+# List all keys
+nobled keys list
+
+# Show address for an existing key
+nobled keys show <key-name> -a
+```
+
+### Querying the Chain
+
+```sh
+# Query an account balance
+nobled query bank balances <address> --node https://rpc.noble.xyz:443
+
+# Query a transaction
+nobled query tx <tx-hash> --node https://rpc.noble.xyz:443
+```
+
+### Sending Transactions
+
+```sh
+# Send tokens
+nobled tx bank send <from-key> <to-address> <amount> \
+  --chain-id noble-1 \
+  --node https://rpc.noble.xyz:443 \
+  --gas auto --gas-adjustment 1.5 \
+  --fees 20000uusdc
+```
+
+### Start a Node
+
+```sh
+nobled start --home ~/.noble
+```
+
+The default node home is `~/.noble`. For a complete guide to running a validator or full node, see the [official documentation](https://docs.noble.xyz).
+
 ## Local Net Quickstart
 
 Looking to spin up a standalone local Noble chain? Leverage our quickstart guide and scripts [here](../local_net)!
